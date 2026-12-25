@@ -1155,8 +1155,8 @@ stages:
       nfiles: 20
     - path: src/qwen3vl_demo/distill.py
       hash: md5
-      md5: 7fdf725611c18db23aed332fe83f04d0
-      size: 19941
+      md5: 368103a0ae6d72256a6ec185ff581544
+      size: 20603
     - path: src/qwen3vl_demo/evaluate.py
       hash: md5
       md5: 3b096cf00442a312ba3b63b1a8b0ebf0
@@ -1180,9 +1180,9 @@ stages:
     outs:
     - path: outputs/distill_oracle_base
       hash: md5
-      md5: 573da27289e472aff6e8a86066f5651d.dir
-      size: 4266643304
-      nfiles: 14
+      md5: a53a0e1f2ed4ae50baa9dc6d7d1f93a9.dir
+      size: 4266898256
+      nfiles: 16
   distill@oracle_ft:
     cmd: "uv run python -m qwen3vl_demo.distill --profile default --seed 1 --device
       cuda --dtype bfloat16 --data-dir data --output-dir outputs --model-dir outputs/model
@@ -1217,8 +1217,8 @@ stages:
       nfiles: 20
     - path: src/qwen3vl_demo/distill.py
       hash: md5
-      md5: 7fdf725611c18db23aed332fe83f04d0
-      size: 19941
+      md5: 368103a0ae6d72256a6ec185ff581544
+      size: 20603
     - path: src/qwen3vl_demo/evaluate.py
       hash: md5
       md5: 3b096cf00442a312ba3b63b1a8b0ebf0
@@ -1242,9 +1242,9 @@ stages:
     outs:
     - path: outputs/distill_oracle_ft
       hash: md5
-      md5: 57db6246d2ccba4f5c5cf11e27d34e07.dir
-      size: 4266643148
-      nfiles: 14
+      md5: 14dd46f3f94978a422e8ece64a178608.dir
+      size: 4266898193
+      nfiles: 16
   eval_distill@oracle_base:
     cmd: "uv run python -m qwen3vl_demo.evaluate --profile default --seed 1 --data-dir
       data --output-dir outputs --embedding-model Qwen/Qwen3-VL-Embedding-2B --attn-impl
@@ -1258,9 +1258,9 @@ stages:
       nfiles: 3
     - path: outputs/distill_oracle_base
       hash: md5
-      md5: 573da27289e472aff6e8a86066f5651d.dir
-      size: 4266643304
-      nfiles: 14
+      md5: a53a0e1f2ed4ae50baa9dc6d7d1f93a9.dir
+      size: 4266898256
+      nfiles: 16
     - path: src/qwen3vl_demo/evaluate.py
       hash: md5
       md5: 3b096cf00442a312ba3b63b1a8b0ebf0
@@ -1280,7 +1280,7 @@ stages:
     outs:
     - path: outputs/metrics_distill_oracle_base.json
       hash: md5
-      md5: 78ace0c62d706f9a1dbae23b11a23625
+      md5: dae2c31e6c6c9e205273755667132ba2
       size: 1038
   eval_distill@oracle_ft:
     cmd: "uv run python -m qwen3vl_demo.evaluate --profile default --seed 1 --data-dir
@@ -1295,9 +1295,9 @@ stages:
       nfiles: 3
     - path: outputs/distill_oracle_ft
       hash: md5
-      md5: 57db6246d2ccba4f5c5cf11e27d34e07.dir
-      size: 4266643148
-      nfiles: 14
+      md5: 14dd46f3f94978a422e8ece64a178608.dir
+      size: 4266898193
+      nfiles: 16
     - path: src/qwen3vl_demo/evaluate.py
       hash: md5
       md5: 3b096cf00442a312ba3b63b1a8b0ebf0
@@ -1317,5 +1317,5 @@ stages:
     outs:
     - path: outputs/metrics_distill_oracle_ft.json
       hash: md5
-      md5: a0db49a87608f39022456c8969c945b7
-      size: 1025
+      md5: 7491ff2316bda1552e35c1c0b55f99c3
+      size: 1040

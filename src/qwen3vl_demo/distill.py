@@ -45,7 +45,6 @@ from .config import (
     add_train_args,
     config_from_args,
 )
-from .evaluate import EVALUATOR_NAME, build_ir_evaluator
 from .models import load_embedding_model
 from .preference import fragments_to_attributes, load_model, relevance_score
 from .tracking import (
@@ -244,11 +243,12 @@ def _teacher_reranker_scores(
     return {pair: float(score) for pair, score in zip(needed, raw, strict=True)}
 
 
-def _build_distill_dataset(cfg: Config) -> tuple[Dataset, str]:
+def _build_distill_dataset(cfg: Config) -> tuple[Dataset, Dataset, str]:
     """train スプリットから teacher に応じた蒸留データセットを作る。
 
     Returns:
-        ``(dataset, loss_kind)``。``loss_kind`` は "margin"（MarginMSE）/ "cosent"（CoSENT）。
+        ``(train_ds, val_ds, loss_kind)``。``loss_kind`` は "margin"（MarginMSE）/ "cosent"（CoSENT）。
+        val_ds は val_loss ベースの best model 選択に使う（NDCG@10 はノイズが大きいため）。
     """
     train_ds = load_from_disk(str(cfg.data_path / "train"))
     personas = [row["persona"] for row in train_ds]  # クエリ側＝ペルソナ名
@@ -283,7 +283,9 @@ def _build_distill_dataset(cfg: Config) -> tuple[Dataset, str]:
             "answer": [images[doc] for _, doc, _ in rows],
             "label": [label for _, _, label in rows],
         }
-        return Dataset.from_dict(data, features=features), "cosent"
+        full_ds = Dataset.from_dict(data, features=features)
+        split = full_ds.train_test_split(test_size=cfg.distill.val_ratio, seed=cfg.seed)
+        return split["train"], split["test"], "cosent"
 
     # パターン A: リランカー teacher のマージンを MarginMSE ラベルにする。
     scores = _teacher_reranker_scores(cfg, personas, images, grouped)
@@ -306,7 +308,9 @@ def _build_distill_dataset(cfg: Config) -> tuple[Dataset, str]:
         "negative": [images[neg] for _, _, neg, _ in rows],
         "label": [margin for _, _, _, margin in rows],
     }
-    return Dataset.from_dict(data, features=features), "margin"
+    full_ds = Dataset.from_dict(data, features=features)
+    split = full_ds.train_test_split(test_size=cfg.distill.val_ratio, seed=cfg.seed)
+    return split["train"], split["test"], "margin"
 
 
 def distill(cfg: Config) -> None:
@@ -353,7 +357,7 @@ def distill(cfg: Config) -> None:
     from sentence_transformers.losses import CoSENTLoss, MarginMSELoss
 
     # データ構築（マイニング・teacher 採点）を student のロードより先に行い、VRAM 同居を避ける。
-    train_ds, loss_kind = _build_distill_dataset(cfg)
+    train_ds, val_ds, loss_kind = _build_distill_dataset(cfg)
     if cfg.device != "cpu":
         import torch
 
@@ -382,11 +386,14 @@ def distill(cfg: Config) -> None:
             logger.warning("  勾配チェックポイントを有効化できませんでした: %s", exc)
 
     loss = MarginMSELoss(model) if loss_kind == "margin" else CoSENTLoss(model)
-    evaluator = build_ir_evaluator(cfg)  # 学習中の途中評価（eval スプリット由来）
 
     use_bf16 = cfg.device != "cpu" and cfg.dtype == "bfloat16"
     use_fp16 = cfg.device != "cpu" and cfg.dtype == "float16"
 
+    # best model の選択基準を NDCG@10（IR評価）から eval_loss に変更。
+    # NDCG@10 は 200枚・7ペルソナという小規模データセットでノイズが大きく（0.27〜0.64 の変動）、
+    # かつ評価1回に ~2.5分（200枚フルエンコード）かかる。val_loss は安定かつ forward pass のみ
+    # で高速なため、best model 選択の精度と速度の両方を改善できる。
     args = SentenceTransformerTrainingArguments(
         output_dir=str(cfg.output_path / "distill_checkpoints"),
         num_train_epochs=cfg.train.epochs,
@@ -402,8 +409,8 @@ def distill(cfg: Config) -> None:
         save_strategy="best",
         save_total_limit=1,
         load_best_model_at_end=True,
-        metric_for_best_model=f"{EVALUATOR_NAME}_cosine_ndcg@10",
-        greater_is_better=True,
+        metric_for_best_model="eval_loss",
+        greater_is_better=False,
         logging_steps=cfg.train.logging_steps,
         report_to=[],
         seed=cfg.seed,
@@ -417,8 +424,8 @@ def distill(cfg: Config) -> None:
         model=model,
         args=args,
         train_dataset=train_ds,
+        eval_dataset=val_ds,
         loss=loss,
-        evaluator=evaluator,
         callbacks=callbacks,
     )
 

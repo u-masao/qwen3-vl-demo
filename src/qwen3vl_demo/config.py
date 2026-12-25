@@ -196,6 +196,10 @@ class DistillCfg:
     # teacher CrossEncoder predict の batch_size。デフォルト（None=32）より小さくすると
     # 1バッチあたりのアクティベーションが減りピーク VRAM を下げられる（OOM 対策、Issue #30）。
     score_batch_size: int = 8
+    # train データから val split に使う割合。val_loss で best model を選ぶために使う。
+    # NDCG@10 は 200枚・7ペルソナという小規模データセットでノイズが大きいため、
+    # 安定した val_loss ベースの best model 選択に切り替える。
+    val_ratio: float = 0.1
 
 
 @dataclass
@@ -573,6 +577,12 @@ def add_distill_args(parser: argparse.ArgumentParser) -> None:
         default=_UNSET,
         help="teacher CrossEncoder predict の batch_size（distill.score_batch_size）。",
     )
+    g.add_argument(
+        "--distill-val-ratio",
+        type=float,
+        default=_UNSET,
+        help="train データから val split に使う割合（distill.val_ratio）。",
+    )
 
 
 def add_train_args(parser: argparse.ArgumentParser) -> None:
@@ -673,6 +683,7 @@ def _override_targets(cfg: Config):
         "distill_quantize": (cfg.distill, "quantize"),
         "distill_score_chunk_size": (cfg.distill, "score_chunk_size"),
         "distill_score_batch_size": (cfg.distill, "score_batch_size"),
+        "distill_val_ratio": (cfg.distill, "val_ratio"),
         "epochs": (cfg.train, "epochs"),
         "batch_size": (cfg.train, "per_device_batch_size"),
         "grad_accum": (cfg.train, "gradient_accumulation_steps"),

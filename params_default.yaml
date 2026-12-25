@@ -95,6 +95,7 @@ distill:
   temperature: 1.0                     # oracle soft relevance の温度（reranker では未使用）
   score_chunk_size: 32                 # teacher CrossEncoder 採点のチャンクサイズ（OOM 対策、Issue #30）
   score_batch_size: 4                  # teacher CrossEncoder predict の batch_size（OOM 対策、Issue #30）
+  val_ratio: 0.1                       # train から val split に使う割合（val_loss で best model 選択）
 
 # 蒸留先（student）を複数パターン試すためのマトリクス。dvc.yaml の distill@<name> /
 # eval_distill@<name>（foreach ステージ）が読む。キー＝variant 名＝出力ディレクトリ名
