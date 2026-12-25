@@ -28,8 +28,6 @@ mlflow.db-*
 mlflow/
 mlruns/
 
-# Claude Code (local, per-developer)
-
 # Temporary working area (logs, nohup output, etc.)
 tmp/
 
